@@ -1,86 +1,53 @@
 # FleetAuto — Application de gestion d'une flotte automobile
 
-Application Web Single Page Application (SPA) développée avec **Angular 17** (composants Standalone, Signals, RxJS, Reactive Forms, Lazy Loading) et **JSON Server 0.17.4** pour la gestion d'une flotte de véhicules de location.
+Application Web full-stack avec séparation stricte entre le **Frontend (Angular 17)** et le **Backend (Laravel 11 REST API)**.
 
-## Fonctionnalités
-
-- **Consultation & Fiche détaillée** : affichage des véhicules sous forme de cartes (marque, modèle, catégorie, année, immatriculation, kilométrage, tarif journalier en MAD, disponibilité) et page dédiée aux détails.
-- **Recherche dynamique, filtres, tri et pagination serveur** :
-  - Recherche en temps réel par marque, modèle ou immatriculation (`debounceTime(300)`, `distinctUntilChanged()`, `switchMap()`).
-  - Filtres combinés par catégorie (`Citadine`, `Berline`, `SUV`, `Utilitaire`, `Luxe`) et par disponibilité (`Disponible` / `Loué`).
-  - Tri par tarif journalier ou année (ordre croissant / décroissant).
-  - Pagination côté serveur exploitant `_page`, `_limit` et l'en-tête `X-Total-Count`.
-  - Réinitialisation rapide des filtres.
-- **Gestion CRUD complète** :
-  - Ajout et modification via un formulaire réactif partagé avec validations (`Validators`, année 2000–2027, tarif > 0, kilométrage ≥ 0, format d'immatriculation).
-  - Suppression avec fenêtre de confirmation.
-  - Changement rapide de disponibilité **Louer / Rendre** via `PATCH /vehicles/:id`.
-  - Notifications de succès et d'erreur.
-- **Simulateur de coût de location** : calcul réactif avec **Angular Signals** (`signal()` et `computed()`).
-- **Tableau de bord** : indicateurs clés calculés avec `signal()` / `computed()` (total, disponibles, loués, tarif journalier moyen, revenu journalier potentiel des véhicules loués, répartition par catégorie).
-- **Optimisation & Responsive** : Lazy Loading des routes via `loadComponent()` et design adaptatif Desktop / Tablette / Mobile.
-
-## Architecture du projet
+## Architecture du dépôt
 
 ```text
-src/
-├── environments/
-│   ├── environment.ts
-│   └── environment.development.ts
-└── app/
-    ├── core/
-    │   ├── models/vehicle.model.ts
-    │   └── services/
-    │       ├── vehicle.service.ts
-    │       └── notification.service.ts
-    ├── shared/components/
-    │   ├── navbar/
-    │   ├── loader/
-    │   ├── pagination/
-    │   └── toast/
-    ├── features/
-    │   ├── dashboard/
-    │   └── vehicles/
-    │       ├── pages/
-    │       │   ├── vehicle-list/
-    │       │   ├── vehicle-detail/
-    │       │   └── vehicle-form/
-    │       └── components/
-    │           └── vehicle-card/
-    ├── app.config.ts
-    ├── app.routes.ts
-    └── app.component.ts
+fleet-auto/
+├── frontend/          # Application SPA Angular 17 (Standalone, Signals, RxJS, Reactive Forms)
+├── backend/           # API REST Laravel 11 + Sanctum (CRUD, validations, sécurité)
+├── docker-compose.yml # Orchestration Frontend + Backend + MySQL
+└── README.md
 ```
 
-## Prérequis
+## Fonctionnalités Frontend (`frontend/`)
 
-- **Node.js** 18+
-- **npm** 9+
+- **Consultation & Fiche détaillée** : cartes véhicules (marque, modèle, catégorie, année, immatriculation, kilométrage, tarif journalier en MAD, disponibilité) et page détaillée.
+- **Recherche dynamique, filtres, tri et pagination serveur** : `debounceTime(300)`, `distinctUntilChanged()`, `switchMap()`, filtres catégorie/disponibilité, tri par tarif ou année, pagination `_page` / `_limit` + `X-Total-Count`.
+- **Gestion CRUD complète** : création, modification (formulaire réactif partagé avec validations), suppression avec confirmation, changement rapide **Louer / Rendre** (`PATCH`), notifications toast.
+- **Simulateur de coût de location & Tableau de bord** : calculs réactifs via Angular Signals (`signal()` et `computed()`).
+- **Optimisation** : Lazy Loading des routes (`loadComponent()`) et design responsive.
 
-## Installation et démarrage
+## Démarrage rapide
 
-1. Installer les dépendances :
+### 1. Frontend seul (mode Angular + JSON Server)
 
 ```bash
+cd frontend
 npm install
+npm run api     # API locale sur http://localhost:3000
+npm start       # Application Angular sur http://localhost:4200
 ```
 
-2. Démarrer l'API REST locale (**JSON Server 0.17.4** sur `http://localhost:3000`) dans un premier terminal :
+### 2. Stack complète avec Docker (Frontend + Backend Laravel + MySQL)
+
+1. Créez votre fichier local `backend/.env` à partir de `backend/.env.example` et renseignez vos variables d'environnement localement (ne jamais versionner `.env`).
+2. Lancez les services :
 
 ```bash
-npm run api
+docker compose up --build
 ```
 
-3. Démarrer l'application Angular (`http://localhost:4200`) dans un second terminal :
+## Build de production Frontend
 
 ```bash
-npm start
-```
-
-## Build de production
-
-```bash
+cd frontend
 npm run build
 ```
 
-Les fichiers compilés sont générés dans le dossier `dist/fleet-auto/`.
+## Sécurité
+
+- Aucune clé, aucun token ni mot de passe n'est stocké dans le dépôt ou dans la documentation.
+- Les fichiers `.env`, `*.key` et `*.pem` sont exclus par `.gitignore`.
