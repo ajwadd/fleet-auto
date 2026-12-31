@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreVehicleRequest;
+use App\Http\Requests\ToggleAvailabilityRequest;
+use App\Http\Requests\UpdateVehicleRequest;
 use App\Http\Resources\VehicleResource;
 use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
@@ -77,24 +80,25 @@ class VehicleController extends Controller
         return response()->json((new VehicleResource($vehicle))->resolve());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreVehicleRequest $request): JsonResponse
     {
-        $vehicle = Vehicle::create($this->extractAttributes($request));
+        $vehicle = Vehicle::create($request->toVehicleAttributes());
 
         return response()->json((new VehicleResource($vehicle))->resolve(), 201);
     }
 
-    public function update(Request $request, Vehicle $vehicle): JsonResponse
+    public function update(UpdateVehicleRequest $request, Vehicle $vehicle): JsonResponse
     {
-        $vehicle->update($this->extractAttributes($request));
+        $vehicle->update($request->toVehicleAttributes());
 
         return response()->json((new VehicleResource($vehicle->fresh()))->resolve());
     }
 
-    public function toggleAvailability(Request $request, Vehicle $vehicle): JsonResponse
+    public function toggleAvailability(ToggleAvailabilityRequest $request, Vehicle $vehicle): JsonResponse
     {
-        $available = $request->has('available')
-            ? filter_var($request->input('available'), FILTER_VALIDATE_BOOLEAN)
+        $validated = $request->validated();
+        $available = array_key_exists('available', $validated)
+            ? (bool) $validated['available']
             : ! $vehicle->available;
 
         $vehicle->update(['available' => $available]);
@@ -107,25 +111,5 @@ class VehicleController extends Controller
         $vehicle->delete();
 
         return response()->noContent();
-    }
-
-    /**
-     * Map incoming camelCase API payload to snake_case database columns.
-     *
-     * @return array<string, mixed>
-     */
-    private function extractAttributes(Request $request): array
-    {
-        return [
-            'brand' => trim((string) $request->input('brand')),
-            'model' => trim((string) $request->input('model')),
-            'category' => (string) $request->input('category'),
-            'year' => (int) $request->input('year'),
-            'plate_number' => strtoupper(trim((string) $request->input('plateNumber'))),
-            'price_per_day' => (int) $request->input('pricePerDay'),
-            'mileage' => (int) $request->input('mileage', 0),
-            'available' => filter_var($request->input('available', true), FILTER_VALIDATE_BOOLEAN),
-            'image' => trim((string) $request->input('image')),
-        ];
     }
 }
